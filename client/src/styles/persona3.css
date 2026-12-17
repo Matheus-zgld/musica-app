@@ -1,0 +1,2467 @@
+/* ==========================================================================
+   musica. // ECCENTRIC MINIMALIST PERSONA 3 RELOAD DESIGN SYSTEM
+   Deep Electric Cobalt -> Velvet Obsidian, Sculptural Floating Cards,
+   3D Smoked-Glass Folders, Tarot Stage & Liquid Cover-Palette Cross-Fade
+   ========================================================================== */
+
+/* Houdini @property declarations enable silky native CSS transitions on gradient colors! */
+@property --pl-accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #00e5ff;
+}
+@property --pl-secondary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #627bff;
+}
+@property --pl-deep {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #05153f;
+}
+@property --pl-tint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #0038b8;
+}
+
+:root {
+  --p3-cobalt-top: #1c5cff;
+  --p3-cobalt-mid: #0c2c8c;
+  --p3-midnight: #030714;
+  --p3-cyan: #00e5ff;
+  --p3-cyan-glow: rgba(0, 229, 255, 0.55);
+  --p3-orb-a: #7f6bff;
+  --p3-orb-b: #00d9ff;
+  --p3-crimson: #ff1e4d;
+  --p3-white: #ffffff;
+  --p3-ink: #040d24;
+
+  --glass-card: rgba(14, 24, 54, 0.56);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-soft: rgba(255, 255, 255, 0.09);
+
+  --font-display: 'Anton', 'Barlow Condensed', Impact, sans-serif;
+  --font-cond: 'Barlow Condensed', 'Chakra Petch', sans-serif;
+  --font-ui: 'Chakra Petch', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--p3-midnight);
+  color: var(--p3-white);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+  padding: 0;
+}
+
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 229, 255, 0.35);
+  border-radius: 99px;
+}
+
+/* ==========================================================================
+   APP CANVAS — Luminous Cobalt-to-Obsidian Atmosphere
+   ========================================================================== */
+
+.dh-app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: linear-gradient(180deg, #1d5cff 0%, #1037a8 26%, #071645 58%, #02050f 100%);
+}
+
+/* Subtle Persona 3 underwater light aurora (static GPU layer — zero continuous repaint cost!) */
+.dh-ambient-glow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 75% 45% at 52% 4%, rgba(64, 185, 255, 0.38), transparent 68%),
+    radial-gradient(circle at 82% 38%, rgba(127, 107, 255, 0.14), transparent 48%),
+    radial-gradient(circle at 18% 72%, rgba(0, 229, 255, 0.08), transparent 50%);
+}
+
+/* Delicate Persona 3 floating crystal shards */
+.dh-ambient-shards {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.dh-shard {
+  position: absolute;
+  background: linear-gradient(135deg, rgba(0, 229, 255, 0.48), rgba(255, 255, 255, 0.08));
+  clip-path: polygon(50% 0%, 100% 58%, 22% 100%, 0% 34%);
+  will-change: transform, opacity;
+  animation: dhShardDrift linear infinite;
+}
+
+@keyframes dhShardDrift {
+  0% { transform: translateY(30px) rotate(0deg) scale(0.75); opacity: 0; }
+  20% { opacity: 0.55; }
+  80% { opacity: 0.35; }
+  100% { transform: translateY(-190px) rotate(130deg) scale(1.1); opacity: 0; }
+}
+
+/* ==========================================================================
+   PERSONA 3 DIAGONAL SLASH TRANSITION VEIL
+   ========================================================================== */
+
+.dh-slash-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.dh-slash-beam-1 {
+  position: absolute;
+  inset: -15%;
+  background: linear-gradient(115deg, transparent 20%, rgba(0, 229, 255, 0.92) 45%, #ffffff 50%, rgba(16, 55, 168, 0.95) 58%, transparent 80%);
+  animation: dhSlashSweep 0.44s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.dh-slash-beam-2 {
+  position: absolute;
+  inset: -15%;
+  background: linear-gradient(115deg, transparent 32%, rgba(255, 30, 77, 0.65) 48%, transparent 56%);
+  animation: dhSlashSweep 0.44s 0.04s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes dhSlashSweep {
+  0% { transform: translateX(-115%) skewX(-18deg); opacity: 0.95; }
+  50% { opacity: 1; }
+  100% { transform: translateX(115%) skewX(-18deg); opacity: 0; }
+}
+
+/* ==========================================================================
+   ULTRA-MINIMALIST TOP BAR (inspired directly by reference!)
+   ========================================================================== */
+
+.dh-topbar {
+  position: relative;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(14px + var(--safe-top)) 18px 8px;
+}
+
+.dh-topbar.floating {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+
+.dh-topbar.floating > * {
+  pointer-events: auto;
+}
+
+.dh-circle-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--p3-white);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.18s ease, border-color 0.18s ease;
+}
+
+.dh-circle-btn:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(0, 229, 255, 0.65);
+  transform: scale(1.06);
+}
+
+.dh-circle-btn:active {
+  transform: scale(0.92);
+}
+
+/* Minimalist Persona 3 two-line equalizer menu icon (=) */
+.dh-two-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-items: flex-end;
+}
+.dh-two-lines span {
+  display: block;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--p3-white);
+  transition: width 0.2s ease;
+}
+.dh-two-lines span:first-child { width: 16px; }
+.dh-two-lines span:last-child { width: 10px; }
+.dh-circle-btn:hover .dh-two-lines span:last-child { width: 16px; }
+
+/* Subtle top center mini-pill when a song is playing on Home */
+.dh-top-now-pill {
+  max-width: 58%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 999px;
+  background: rgba(5, 16, 48, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(16px);
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+
+.dh-top-now-pill:active {
+  transform: scale(0.96);
+}
+
+.dh-top-now-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid rgba(0, 229, 255, 0.5);
+}
+
+.dh-top-now-text {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.dh-wave-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  flex-shrink: 0;
+}
+.dh-wave-bars i {
+  display: block;
+  width: 2px;
+  background: var(--p3-cyan);
+  border-radius: 2px;
+  animation: dhBarBounce 0.9s ease-in-out infinite alternate;
+}
+.dh-wave-bars i:nth-child(2) { animation-delay: 0.25s; }
+.dh-wave-bars i:nth-child(3) { animation-delay: 0.5s; }
+
+@keyframes dhBarBounce {
+  0% { height: 3px; }
+  100% { height: 12px; }
+}
+
+/* ==========================================================================
+   MAIN CONTENT AREA
+   ========================================================================== */
+
+.dh-main {
+  position: relative;
+  z-index: 10;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.dh-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px 20px 108px;
+}
+
+@media (min-width: 720px) {
+  .dh-scroll {
+    max-width: 520px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .dh-topbar {
+    max-width: 520px;
+    width: 100%;
+    margin: 0 auto;
+  }
+}
+
+/* ==========================================================================
+   HOME STAGE — MINIMALIST PERSONA 3 BACKDROP + DATE + 2 SQUARES + 3D FOLDERS
+   ========================================================================== */
+
+.dh-home-stage {
+  position: relative;
+}
+
+/* Dreamy ultra-minimalist Persona 3 train backdrop fading smoothly into cobalt & midnight */
+.dh-home-p3-bg {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 54vh;
+  background-image: url('/assets/p3/train.jpg');
+  background-size: cover;
+  background-position: 54% 26%;
+  opacity: 0.25;
+  mix-blend-mode: luminosity;
+  pointer-events: none;
+  z-index: 0;
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.58) 54%, transparent 100%);
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.58) 54%, transparent 100%);
+}
+
+.dh-home-stage > *:not(.dh-home-p3-bg) {
+  position: relative;
+  z-index: 2;
+}
+
+.dh-hero-date-wrap {
+  position: relative;
+  text-align: center;
+  margin: 2px 0 18px;
+  animation: dhSpringUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dh-hero-month {
+  font-family: var(--font-ui);
+  font-size: clamp(40px, 12.5vw, 56px);
+  font-weight: 700;
+  line-height: 0.94;
+  letter-spacing: -0.03em;
+  color: rgba(255, 255, 255, 0.94);
+  margin: 0;
+}
+
+.dh-hero-day {
+  font-family: var(--font-display);
+  font-size: clamp(54px, 16vw, 72px);
+  line-height: 0.84;
+  letter-spacing: 0.02em;
+  margin: -4px 0 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(140, 210, 255, 0.14) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  user-select: none;
+}
+
+.dh-hero-sub {
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: rgba(215, 236, 255, 0.78);
+  letter-spacing: 0.02em;
+}
+
+/* STRAIGHT SYMMETRICAL 2-SQUARE HERO (Left: Now Playing · Right: Bespoke Disc Vault) */
+.dh-hero-squares {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  max-width: 390px;
+  margin: 4px auto 26px;
+}
+
+/* LEFT SQUARE: Straight Rounded Square with Luminous Border */
+.dh-sq-now {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 24px;
+  overflow: hidden;
+  background: linear-gradient(145deg, #0b2672, #040c24);
+  border: 1.5px solid rgba(165, 226, 255, 0.36);
+  box-shadow:
+    0 20px 42px rgba(0, 6, 30, 0.65),
+    0 0 28px rgba(0, 195, 255, 0.22);
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, box-shadow 0.25s ease;
+  animation: dhSpringUp 0.55s 0.06s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dh-sq-now:hover {
+  transform: translateY(-5px);
+  border-color: rgba(0, 229, 255, 0.78);
+  box-shadow: 0 24px 48px rgba(0, 8, 35, 0.8), 0 0 38px rgba(0, 229, 255, 0.42);
+}
+
+.dh-sq-now:active {
+  transform: scale(0.97);
+}
+
+.dh-sq-now-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.6s ease;
+}
+
+.dh-sq-now:hover .dh-sq-now-img {
+  transform: scale(1.06);
+}
+
+.dh-sq-now-veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(4, 14, 48, 0.28) 0%, rgba(2, 8, 28, 0.14) 40%, rgba(2, 8, 28, 0.88) 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 12px 13px;
+}
+
+.dh-sq-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(4, 14, 44, 0.66);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(10px);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: rgba(220, 244, 255, 0.92);
+}
+
+.dh-card-now-orb {
+  position: absolute;
+  top: 47%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(12, 28, 82, 0.68);
+  border: 1.5px solid rgba(255, 255, 255, 0.48);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--p3-white);
+  box-shadow: 0 0 24px rgba(0, 229, 255, 0.5);
+  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease;
+}
+
+.dh-sq-now:hover .dh-card-now-orb {
+  transform: translate(-50%, -50%) scale(1.1);
+  background: rgba(0, 229, 255, 0.9);
+  color: var(--p3-ink);
+}
+
+.dh-card-now-meta {
+  width: 100%;
+  text-align: left;
+}
+
+.dh-card-now-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--p3-white);
+}
+
+.dh-card-now-artist {
+  font-size: 11px;
+  color: rgba(185, 232, 255, 0.84);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+
+/* RIGHT SQUARE: Bespoke Creative Persona Disc Vault ("Suas Músicas") */
+.dh-sq-vault {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 24px;
+  overflow: hidden;
+  padding: 13px 14px;
+  background:
+    radial-gradient(circle at 86% 14%, rgba(0, 229, 255, 0.28) 0%, transparent 52%),
+    linear-gradient(155deg, rgba(22, 54, 138, 0.88) 0%, rgba(8, 18, 52, 0.96) 58%, rgba(4, 10, 30, 0.99) 100%);
+  border: 1.5px solid rgba(120, 224, 255, 0.36);
+  contain: layout style paint;
+  box-shadow:
+    0 20px 42px rgba(0, 6, 30, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: left;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, box-shadow 0.25s ease;
+  animation: dhSpringUp 0.58s 0.12s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dh-sq-vault:hover {
+  transform: translateY(-5px);
+  border-color: rgba(0, 229, 255, 0.82);
+  box-shadow: 0 24px 48px rgba(0, 8, 35, 0.8), 0 0 36px rgba(0, 229, 255, 0.34);
+}
+
+.dh-sq-vault:active {
+  transform: scale(0.97);
+}
+
+/* Persona 3 subtle diagonal geometric accent lines inside Suas Músicas card */
+.dh-sq-vault-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.03) 0px,
+      rgba(255, 255, 255, 0.03) 2px,
+      transparent 2px,
+      transparent 14px
+    );
+}
+
+.dh-sq-vault-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.dh-vault-disc-cluster {
+  position: relative;
+  width: 78px;
+  height: 52px;
+}
+
+.dh-vault-vinyl {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background:
+    conic-gradient(
+      from 40deg,
+      #0a1536,
+      #1f4ec7,
+      #00e5ff,
+      #091433,
+      #426bff,
+      #0a1536
+    );
+  border: 1.5px solid rgba(185, 240, 255, 0.55);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.dh-sq-vault:hover .dh-vault-vinyl {
+  transform: translateX(8px) rotate(95deg);
+}
+
+.dh-vault-vinyl-core {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #030b24;
+  border: 2px solid var(--p3-cyan);
+}
+
+.dh-vault-sleeve {
+  position: relative;
+  z-index: 2;
+  width: 50px;
+  height: 50px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(6, 16, 46, 0.92);
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 8px 18px rgba(0, 4, 22, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dh-vault-sleeve img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dh-vault-arrow {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--p3-cyan);
+  transition: transform 0.22s ease, background 0.22s ease;
+}
+
+.dh-sq-vault:hover .dh-vault-arrow {
+  transform: translate(2px, -2px);
+  background: var(--p3-cyan);
+  color: var(--p3-ink);
+}
+
+.dh-sq-vault-bottom {
+  position: relative;
+  z-index: 2;
+}
+
+.dh-vault-big-num {
+  font-family: var(--font-display);
+  font-size: 38px;
+  line-height: 0.92;
+  letter-spacing: 0.02em;
+  background: linear-gradient(180deg, #ffffff 15%, rgba(0, 229, 255, 0.78) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.dh-vault-label {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--p3-white);
+  margin-top: 2px;
+}
+
+.dh-vault-sub {
+  font-size: 11px;
+  color: rgba(185, 228, 255, 0.68);
+}
+
+/* ==========================================================================
+   STRAIGHT PERSONA 3 CASSETTE TAPES GRID (Home Playlists)
+   Inspired by classic blue translucent cassette + Persona 3 typography
+   ========================================================================== */
+
+.dh-section-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(180, 220, 255, 0.65);
+  margin: 6px 2px 14px;
+}
+
+.dh-cassette-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 13px;
+}
+
+.dh-cassette {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.42 / 1;
+  border-radius: 13px;
+  padding: 7px 7px 0;
+  background: linear-gradient(155deg, #2d6bff 0%, #1945c9 48%, #0e2885 100%);
+  border: 1.5px solid rgba(155, 220, 255, 0.42);
+  box-shadow:
+    0 12px 26px rgba(0, 6, 28, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -2px 0 rgba(4, 12, 42, 0.65);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  text-align: left;
+  contain: layout style paint;
+  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.28s ease, box-shadow 0.28s ease, background 0.32s ease;
+}
+
+.dh-cassette.variant-fav {
+  background: linear-gradient(155deg, #2c5eff 0%, #1d329e 55%, #19134f 100%);
+  border-color: rgba(255, 110, 155, 0.48);
+}
+
+.dh-cassette.variant-custom {
+  background: linear-gradient(155deg, #3c62ff 0%, #1e3cb8 52%, #0f1e6b 100%);
+}
+
+.dh-cassette:hover {
+  transform: translateY(-4px);
+  border-color: rgba(0, 229, 255, 0.85);
+  box-shadow: 0 18px 34px rgba(0, 8, 36, 0.78), 0 0 24px rgba(0, 229, 255, 0.28);
+}
+
+/* ACTIVE PLAYING CASSETTE: Persona 3 Reload Crimson Red (same hue as Command Menu --p3-crimson) */
+.dh-cassette.is-spinning {
+  background: linear-gradient(155deg, #ff2b59 0%, #d80d3d 52%, #7a0522 100%);
+  border-color: rgba(255, 138, 166, 0.9);
+  box-shadow:
+    0 14px 32px rgba(180, 8, 48, 0.56),
+    0 0 24px rgba(255, 30, 77, 0.38),
+    inset 0 1px 0 rgba(255, 220, 230, 0.45),
+    inset 0 -2px 0 rgba(64, 2, 18, 0.72);
+}
+
+.dh-cassette.is-spinning:hover {
+  border-color: #ff9cb2;
+  box-shadow:
+    0 18px 36px rgba(180, 8, 48, 0.68),
+    0 0 30px rgba(255, 30, 77, 0.5);
+}
+
+.dh-cassette:active {
+  transform: scale(0.97);
+}
+
+/* 4 tiny corner cassette screws */
+.dh-cas-screw {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(4, 14, 48, 0.72);
+  border: 0.8px solid rgba(190, 230, 255, 0.35);
+  pointer-events: none;
+  z-index: 4;
+}
+.dh-cas-screw.tl { top: 4px; left: 4px; }
+.dh-cas-screw.tr { top: 4px; right: 4px; }
+.dh-cas-screw.bl { bottom: 4px; left: 4px; }
+.dh-cas-screw.br { bottom: 4px; right: 4px; }
+
+/* White Persona 3 printed paper label inside cassette shell */
+.dh-cas-label {
+  position: relative;
+  flex: 1;
+  background: linear-gradient(180deg, #f4f9ff 0%, #e1efff 100%);
+  border-radius: 7px 7px 4px 4px;
+  padding: 5px 8px 4px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: background 0.28s ease;
+}
+
+.dh-cassette.is-spinning .dh-cas-label {
+  background: linear-gradient(180deg, #fff6f8 0%, #ffe6ec 100%);
+}
+
+.dh-cas-head-row {
+  display: flex;
+  align-items: center;
+  min-height: 27px;
+  width: 100%;
+}
+
+.dh-cas-title {
+  width: 100%;
+  font-family: var(--font-display);
+  font-size: 12px;
+  line-height: 1.08;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: #05133b;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: break-word;
+  transition: color 0.24s ease;
+}
+
+.dh-cassette.is-spinning .dh-cas-title {
+  color: #8c0626;
+}
+
+/* Black cassette center tape window with 2 spoked white reels + gauge */
+.dh-cas-window {
+  position: relative;
+  height: 26px;
+  margin: 3px 0 2px;
+  border-radius: 5px;
+  background: #060d22;
+  border: 1px solid rgba(10, 26, 72, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 9px;
+  overflow: hidden;
+}
+
+/* Calibrated dark-blue glass center gauge between reels */
+.dh-cas-gauge {
+  flex: 1;
+  height: 16px;
+  margin: 0 7px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #102458 0%, #1d3c87 50%, #102458 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.dh-cas-gauge::after {
+  content: '';
+  position: absolute;
+  inset: 2px 3px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.45) 0px,
+    rgba(255, 255, 255, 0.45) 1px,
+    transparent 1px,
+    transparent 6px
+  );
+}
+
+/* White cassette spoked reel */
+.dh-cas-reel {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #060d22 0 36%, transparent 38%),
+    repeating-conic-gradient(from 0deg, #ffffff 0deg 36deg, #0b183d 36deg 60deg);
+  border: 1.5px solid #ffffff;
+  flex-shrink: 0;
+  will-change: transform;
+  animation: spin 2.8s linear infinite;
+  animation-play-state: paused;
+}
+
+.dh-cassette.is-spinning .dh-cas-window {
+  background: #1c040b;
+  border-color: rgba(255, 30, 77, 0.42);
+}
+
+.dh-cassette.is-spinning .dh-cas-gauge {
+  background: linear-gradient(90deg, #4f0619 0%, var(--p3-crimson) 50%, #4f0619 100%);
+}
+
+.dh-cassette.is-spinning .dh-cas-reel {
+  animation-play-state: running;
+  background:
+    radial-gradient(circle, #1c040b 0 36%, transparent 38%),
+    repeating-conic-gradient(from 0deg, #ffffff 0deg 36deg, #52061c 36deg 60deg);
+}
+
+.dh-cas-foot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #1c3a8a;
+  letter-spacing: 0.04em;
+  transition: color 0.24s ease;
+}
+
+.dh-cassette.is-spinning .dh-cas-foot-row {
+  color: #a6082f;
+}
+
+.dh-cassette.is-spinning .dh-cas-state {
+  color: var(--p3-crimson);
+}
+
+.dh-cassette.is-spinning .dh-cas-screw {
+  background: rgba(58, 3, 18, 0.78);
+  border-color: rgba(255, 175, 194, 0.48);
+}
+
+.dh-cassette.is-spinning .dh-cas-bridge {
+  background: rgba(68, 4, 20, 0.62);
+  border-top-color: rgba(255, 170, 192, 0.4);
+}
+
+/* Classic trapezoidal bottom cassette grip ridge */
+.dh-cas-bridge {
+  width: 66%;
+  height: 12px;
+  margin: 4px auto 0;
+  background: rgba(5, 16, 54, 0.55);
+  border-top: 1px solid rgba(175, 228, 255, 0.28);
+  clip-path: polygon(8% 0%, 92% 0%, 100% 100%, 0% 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  padding: 0 12px;
+}
+
+.dh-cas-bridge i {
+  display: block;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(2, 8, 28, 0.85);
+}
+
+/* "+ Nova Playlist" ghost cassette */
+.dh-cassette.new-cassette {
+  background: rgba(10, 24, 68, 0.42);
+  border: 1.5px dashed rgba(0, 229, 255, 0.42);
+  box-shadow: none;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 12px;
+}
+
+.dh-cassette.new-cassette:hover {
+  background: rgba(16, 38, 98, 0.62);
+}
+
+/* ==========================================================================
+   DYNAMIC PLAYLIST SCREEN (Cover Backdrop + Palette Cross-Fade + Vinyl)
+   ========================================================================== */
+
+.dh-playlist-screen {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition:
+    --pl-accent 1.1s cubic-bezier(0.22, 1, 0.36, 1),
+    --pl-secondary 1.1s cubic-bezier(0.22, 1, 0.36, 1),
+    --pl-deep 1.1s cubic-bezier(0.22, 1, 0.36, 1),
+    --pl-tint 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dh-pl-backdrop-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+.dh-pl-bg-cover {
+  position: absolute;
+  inset: -12%;
+  background-size: cover;
+  background-position: center 30%;
+  filter: blur(22px) saturate(1.15);
+  transform: scale(1.08);
+  will-change: opacity;
+}
+
+.dh-pl-bg-cover.curr {
+  animation: dhPlCoverIn 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dh-pl-bg-cover.prev {
+  animation: dhPlCoverOut 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes dhPlCoverIn {
+  0% { opacity: 0; }
+  100% { opacity: 0.34; }
+}
+
+@keyframes dhPlCoverOut {
+  0% { opacity: 0.34; }
+  100% { opacity: 0; }
+}
+
+.dh-pl-bg-tint {
+  position: absolute;
+  inset: 0;
+  will-change: opacity;
+}
+
+.dh-pl-bg-tint.curr {
+  animation: dhPlTintIn 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dh-pl-bg-tint.prev {
+  animation: dhPlTintOut 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes dhPlTintIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes dhPlTintOut {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.dh-pl-scroll {
+  position: relative;
+  z-index: 4;
+  padding-top: calc(64px + var(--safe-top));
+}
+
+/* Minimalist In-Playlist Local Search Bar */
+.dh-pl-filter-wrap {
+  height: 44px;
+  border-radius: 999px;
+  background: rgba(6, 14, 36, 0.72);
+  border: 1px solid color-mix(in srgb, var(--pl-accent) 34%, rgba(255, 255, 255, 0.14));
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 12px 0 15px;
+  margin-bottom: 14px;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.dh-pl-filter-wrap:focus-within {
+  border-color: var(--pl-accent);
+  background: rgba(6, 14, 36, 0.88);
+}
+
+.dh-pl-filter-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--p3-white);
+}
+
+.dh-pl-filter-input::placeholder {
+  color: rgba(200, 226, 255, 0.52);
+}
+
+.dh-vinyl-glow.dynamic {
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--pl-accent) 42%, transparent) 0%,
+    color-mix(in srgb, var(--pl-secondary) 16%, transparent) 52%,
+    transparent 74%
+  );
+}
+
+.dh-vinyl-label.dynamic {
+  border-color: color-mix(in srgb, var(--pl-accent) 76%, #ffffff);
+  box-shadow: 0 0 0 4px rgba(4, 10, 28, 0.92), 0 0 22px color-mix(in srgb, var(--pl-accent) 36%, transparent);
+}
+
+.dh-vinyl-center-btn.dynamic {
+  background: radial-gradient(
+    circle at 30% 25%,
+    #ffffff 0%,
+    rgba(255, 255, 255, 0.85) 22%,
+    var(--pl-accent) 66%,
+    var(--pl-secondary) 100%
+  );
+  box-shadow: 0 0 26px color-mix(in srgb, var(--pl-accent) 70%, transparent), 0 6px 16px rgba(0, 0, 0, 0.65);
+}
+
+.dh-tonearm-pivot.dynamic {
+  border-color: color-mix(in srgb, var(--pl-accent) 65%, transparent);
+}
+
+.dh-tonearm-head.dynamic {
+  border-color: var(--pl-accent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--pl-accent) 65%, transparent);
+}
+
+.dh-track-item.active-pl {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--pl-accent) 20%, transparent) 0%,
+    color-mix(in srgb, var(--pl-tint) 36%, rgba(8, 16, 40, 0.72)) 100%
+  );
+  border-color: color-mix(in srgb, var(--pl-accent) 62%, transparent);
+}
+
+.dh-track-item.active-pl .dh-track-name {
+  color: var(--pl-accent);
+}
+
+/* ==========================================================================
+   INTERACTIVE SPINNING VINYL TURNTABLE (Playlist Detail Screen)
+   ========================================================================== */
+
+.dh-vinyl-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 0 18px;
+  margin-bottom: 12px;
+}
+
+.dh-turntable-wrap {
+  position: relative;
+  width: 234px;
+  height: 224px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+/* Soft ambient halo behind vinyl synced to playing state */
+.dh-vinyl-glow {
+  position: absolute;
+  width: 224px;
+  height: 224px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(0, 229, 255, 0.34) 0%, rgba(28, 92, 255, 0.14) 52%, transparent 74%);
+  opacity: 0.45;
+  transition: opacity 0.45s ease, transform 0.45s ease;
+  pointer-events: none;
+}
+
+.dh-turntable-wrap.spinning .dh-vinyl-glow {
+  opacity: 0.92;
+  transform: scale(1.06);
+}
+
+/* Realistic Sculpted Vinyl Record — GPU-only transform rotation, pauses seamlessly in place! */
+.dh-vinyl-disc {
+  position: relative;
+  width: 208px;
+  height: 208px;
+  border-radius: 50%;
+  background:
+    /* Specular vinyl light wedge reflection */
+    conic-gradient(
+      from 35deg,
+      rgba(255, 255, 255, 0) 0deg,
+      rgba(160, 225, 255, 0.16) 24deg,
+      rgba(255, 255, 255, 0.04) 44deg,
+      rgba(255, 255, 255, 0) 175deg,
+      rgba(140, 215, 255, 0.13) 202deg,
+      rgba(255, 255, 255, 0) 235deg
+    ),
+    /* Micro vinyl grooves */
+    repeating-radial-gradient(
+      circle at center,
+      #0a0f1f 0px,
+      #0a0f1f 2px,
+      #131c36 2.5px,
+      #080c19 4px
+    );
+  border: 2px solid rgba(155, 225, 255, 0.25);
+  box-shadow:
+    0 20px 44px rgba(0, 4, 22, 0.85),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform;
+  animation: spin 6.5s linear infinite;
+  animation-play-state: paused;
+}
+
+.dh-turntable-wrap.spinning .dh-vinyl-disc {
+  animation-play-state: running;
+}
+
+/* Circular Album Cover Label spinning inside the center of the Vinyl */
+.dh-vinyl-label {
+  width: 98px;
+  height: 98px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2.5px solid rgba(0, 229, 255, 0.65);
+  background: linear-gradient(145deg, #10328c, #040b24);
+  box-shadow: 0 0 0 4px rgba(4, 10, 28, 0.92), 0 0 20px rgba(0, 229, 255, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dh-vinyl-label img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Stationary Interactive Center Play/Pause Spindle Button right in the middle of the Vinyl! */
+.dh-vinyl-center-btn {
+  position: absolute;
+  z-index: 6;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, #ffffff 0%, #98dcff 32%, #2c6bff 76%, #00d2ff 100%);
+  color: var(--p3-ink);
+  border: 2.5px solid rgba(6, 16, 46, 0.88);
+  box-shadow: 0 0 24px rgba(0, 229, 255, 0.72), 0 6px 16px rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease;
+}
+
+.dh-vinyl-center-btn:hover {
+  transform: scale(1.1);
+  box-shadow: 0 0 34px rgba(0, 229, 255, 0.95);
+}
+
+.dh-vinyl-center-btn:active {
+  transform: scale(0.92);
+}
+
+/* Metallic Persona Turntable Tonearm (swings onto the vinyl when spinning!) */
+.dh-tonearm {
+  position: absolute;
+  top: 10px;
+  right: 4px;
+  width: 28px;
+  height: 128px;
+  z-index: 7;
+  pointer-events: none;
+  transform-origin: 14px 14px;
+  transform: rotate(-10deg);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.dh-turntable-wrap.spinning .dh-tonearm {
+  transform: rotate(20deg);
+}
+
+.dh-tonearm-pivot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #e4f5ff, #4c6ba8 55%, #111d42 100%);
+  border: 1.5px solid rgba(0, 229, 255, 0.55);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+}
+
+.dh-tonearm-rod {
+  width: 4px;
+  height: 92px;
+  margin: -3px auto 0;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #7594cc, #ffffff, #45629c);
+  box-shadow: 2px 4px 10px rgba(0, 0, 0, 0.55);
+}
+
+.dh-tonearm-head {
+  width: 12px;
+  height: 18px;
+  margin: -3px auto 0;
+  border-radius: 3px;
+  background: #0a1842;
+  border: 1.5px solid var(--p3-cyan);
+  transform: rotate(18deg);
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.55);
+}
+
+/* Smooth Spring Slide Highlight Animation when Reordering Playlist Tracks! */
+.dh-track-item.moved-up {
+  animation: dhGlideUp 0.36s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+  border-color: rgba(0, 229, 255, 0.72);
+  background: rgba(0, 229, 255, 0.16);
+}
+
+.dh-track-item.moved-down {
+  animation: dhGlideDown 0.36s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+  border-color: rgba(0, 229, 255, 0.72);
+  background: rgba(0, 229, 255, 0.16);
+}
+
+@keyframes dhGlideUp {
+  0% { transform: translate3d(0, 38px, 0) scale(0.98); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes dhGlideDown {
+  0% { transform: translate3d(0, -38px, 0) scale(0.98); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+
+/* ==========================================================================
+   FLOATING BOTTOM SEARCH CAPSULE + GLOWING ORB (exact reference signature!)
+   ========================================================================== */
+
+.dh-floating-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(16px + var(--safe-bottom));
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 18px;
+  pointer-events: none;
+}
+
+.dh-floating-dock > * {
+  pointer-events: auto;
+}
+
+.dh-search-pill {
+  flex: 1;
+  max-width: 390px;
+  height: 52px;
+  border-radius: 999px;
+  background: rgba(12, 20, 44, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  box-shadow: 0 14px 34px rgba(0, 4, 22, 0.7);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 18px;
+  color: rgba(220, 238, 255, 0.72);
+  font-size: 14px;
+  font-weight: 500;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.dh-search-pill:hover {
+  border-color: rgba(0, 229, 255, 0.5);
+  background: rgba(16, 28, 62, 0.88);
+}
+
+.dh-search-pill:active {
+  transform: scale(0.98);
+}
+
+/* Glowing Iridescent Orb Button (directly echoing the glowing orb in reference!) */
+.dh-glow-orb {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: radial-gradient(circle at 30% 25%, #b8d8ff 0%, #6875ff 36%, #00d2ff 82%, #0066ff 100%);
+  color: var(--p3-white);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 0 26px rgba(85, 145, 255, 0.68),
+    0 8px 22px rgba(0, 8, 36, 0.7),
+    inset 0 2px 6px rgba(255, 255, 255, 0.55);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+}
+
+.dh-glow-orb:hover {
+  transform: scale(1.09);
+  box-shadow: 0 0 34px rgba(0, 229, 255, 0.85), 0 10px 26px rgba(0, 8, 36, 0.75);
+}
+
+.dh-glow-orb:active {
+  transform: scale(0.92);
+}
+
+/* ==========================================================================
+   UNIFIED LIVE SEARCH OVERLAY (Local + Music API Downloads together!)
+   ========================================================================== */
+
+.dh-search-view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  animation: dhSpringUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dh-search-header {
+  padding: 4px 18px 12px;
+}
+
+@media (min-width: 720px) {
+  .dh-search-header {
+    max-width: 520px;
+    width: 100%;
+    margin: 0 auto;
+  }
+}
+
+.dh-live-input-wrap {
+  height: 54px;
+  border-radius: 999px;
+  background: rgba(8, 16, 42, 0.85);
+  border: 1.5px solid rgba(0, 229, 255, 0.55);
+  backdrop-filter: blur(22px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px 0 18px;
+  box-shadow: 0 12px 32px rgba(0, 6, 30, 0.6), 0 0 24px rgba(0, 229, 255, 0.16);
+}
+
+.dh-live-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--p3-white);
+}
+
+.dh-live-input::placeholder {
+  color: rgba(190, 222, 255, 0.5);
+}
+
+/* Minimalist 2-Filter Segmented Bar (Coleção | Baixar) */
+.dh-search-filter-bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  margin-top: 10px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(7, 15, 38, 0.72);
+  border: 1px solid rgba(155, 220, 255, 0.16);
+  backdrop-filter: blur(18px);
+}
+
+.dh-search-filter-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(0, 229, 255, 0.24) 0%, rgba(28, 92, 255, 0.48) 100%);
+  border: 1px solid rgba(0, 229, 255, 0.55);
+  box-shadow: 0 4px 16px rgba(0, 229, 255, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+  will-change: transform;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.dh-search-filter-thumb.left {
+  transform: translate3d(0, 0, 0);
+}
+
+.dh-search-filter-thumb.right {
+  transform: translate3d(100%, 0, 0);
+}
+
+.dh-search-filter-btn {
+  position: relative;
+  z-index: 2;
+  height: 36px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgba(190, 224, 255, 0.6);
+  transition: color 0.2s ease, transform 0.16s ease;
+}
+
+.dh-search-filter-btn:active {
+  transform: scale(0.97);
+}
+
+.dh-search-filter-btn.active {
+  color: #ffffff;
+}
+
+.dh-search-filter-btn.active svg {
+  color: var(--p3-cyan);
+}
+
+.dh-search-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 56px 18px 36px;
+}
+
+.dh-search-empty-orb {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(10, 24, 62, 0.72);
+  border: 1px solid rgba(0, 229, 255, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+  box-shadow: 0 0 24px rgba(0, 229, 255, 0.12);
+}
+
+.dh-search-empty-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: rgba(235, 246, 255, 0.92);
+  letter-spacing: 0.01em;
+}
+
+.dh-search-empty-sub {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: rgba(185, 220, 255, 0.56);
+}
+
+.dh-track-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  border-radius: 18px;
+  background: rgba(12, 24, 58, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  contain: layout style;
+  transition: transform 0.18s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.dh-track-item:hover {
+  background: rgba(24, 46, 108, 0.62);
+  border-color: rgba(0, 229, 255, 0.32);
+  transform: translateX(3px);
+}
+
+.dh-track-item.active {
+  background: linear-gradient(90deg, rgba(0, 229, 255, 0.18) 0%, rgba(28, 92, 255, 0.32) 100%);
+  border-color: rgba(0, 229, 255, 0.55);
+}
+
+.dh-track-art {
+  width: 50px;
+  height: 50px;
+  border-radius: 13px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: rgba(6, 14, 40, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.dh-track-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dh-track-meta {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.dh-track-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--p3-white);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dh-track-item.active .dh-track-name {
+  color: var(--p3-cyan);
+}
+
+.dh-track-sub {
+  font-size: 12px;
+  color: rgba(190, 224, 255, 0.68);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 2px;
+}
+
+.dh-action-circle {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--p3-white);
+  flex-shrink: 0;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.18s ease;
+}
+
+.dh-action-circle:hover {
+  background: var(--p3-cyan);
+  color: var(--p3-ink);
+  transform: scale(1.08);
+}
+
+.dh-action-circle.dl {
+  background: linear-gradient(135deg, rgba(104, 117, 255, 0.45), rgba(0, 210, 255, 0.45));
+  border-color: rgba(0, 229, 255, 0.55);
+}
+
+.dh-action-circle.liked {
+  color: var(--p3-crimson);
+  background: rgba(255, 30, 77, 0.18);
+  border-color: rgba(255, 30, 77, 0.48);
+}
+
+/* ==========================================================================
+   FULL-SCREEN TAROT PLAYER
+   fundo.jpg covers 100% of screen behind a subtle dark contrast veil,
+   while the BRIGHT interactive draggable/flippable 3D Tarot Card floats ABOVE!
+   ========================================================================== */
+
+.dh-player-screen {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  background: var(--pl-deep, #02081c);
+  transition:
+    --pl-accent 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+    --pl-secondary 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+    --pl-deep 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+    --pl-tint 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 1.15s ease;
+  animation: dhPlayerReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes dhPlayerReveal {
+  0% { opacity: 0; transform: scale(1.04); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* Full-bleed fundo.jpg covering ENTIRE viewport edge-to-edge behind everything */
+.dh-player-bg-full {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dh-player-bg-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 48% 26%;
+  transform: scale(1.08) translate3d(0, 0, 0);
+  will-change: transform;
+}
+
+/* Dynamic album-cover color wash over fundo-clean.jpg with liquid 1.15s cross-fade! */
+.dh-player-palette-wash {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  mix-blend-mode: color;
+  opacity: 0.9;
+  will-change: opacity;
+}
+
+.dh-player-palette-wash.curr {
+  background:
+    radial-gradient(ellipse 92% 66% at 50% 24%, color-mix(in srgb, var(--pl-accent) 82%, transparent) 0%, color-mix(in srgb, var(--pl-tint) 90%, transparent) 55%, color-mix(in srgb, var(--pl-deep) 96%, transparent) 100%);
+  animation: dhPaletteFadeIn 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dh-player-palette-wash.prev {
+  animation: dhPaletteFadeOut 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes dhPaletteFadeIn {
+  0% { opacity: 0; }
+  100% { opacity: 0.9; }
+}
+
+@keyframes dhPaletteFadeOut {
+  0% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+
+/* Dark contrast veil ONLY over fundo-clean.jpg (z-index 2) — smoothly transitions with @property! */
+.dh-player-dark-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--pl-accent) 18%, transparent) 0%, transparent 52%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--pl-deep) 52%, transparent) 0%,
+      color-mix(in srgb, var(--pl-deep) 40%, transparent) 28%,
+      color-mix(in srgb, var(--pl-deep) 66%, transparent) 56%,
+      color-mix(in srgb, var(--pl-deep) 93%, transparent) 76%,
+      rgba(3, 6, 14, 0.97) 100%
+    );
+}
+
+/* Interactive Tarot Card Stage (sits brightly ABOVE the darkened background!) */
+.dh-tarot-center-stage {
+  position: relative;
+  z-index: 8;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: calc(56px + var(--safe-top));
+  padding-bottom: 8px;
+}
+
+/* Pure feathered radial-gradient aura (no expensive GPU filter: blur(28px)!) */
+.dh-tarot-aura-bright {
+  position: absolute;
+  width: 320px;
+  height: 410px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse 58% 58% at 50% 50%,
+    color-mix(in srgb, var(--pl-accent) 52%, transparent) 0%,
+    color-mix(in srgb, var(--pl-secondary) 22%, transparent) 44%,
+    transparent 74%
+  );
+  pointer-events: none;
+  will-change: transform, opacity;
+  transition: transform 0.2s linear, opacity 0.2s linear;
+}
+
+/* Draggable & Clickable Interactive Wrapper */
+.dh-tarot-drag-wrap {
+  position: relative;
+  width: clamp(188px, 50vw, 228px);
+  aspect-ratio: 210 / 326;
+  perspective: 1200px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  will-change: transform;
+}
+
+.dh-tarot-drag-wrap.dragging {
+  cursor: grabbing;
+}
+
+/* Gentle continuous living levitation when not actively dragged */
+.dh-tarot-float-inner {
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  animation: dhTarotAlive 5.6s ease-in-out infinite;
+}
+
+.dh-tarot-drag-wrap.dragging .dh-tarot-float-inner {
+  animation-play-state: paused;
+}
+
+@keyframes dhTarotAlive {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0) rotateZ(-1.4deg) rotateY(-2deg);
+  }
+  33% {
+    transform: translate3d(2px, -8px, 0) rotateZ(0.6deg) rotateY(3deg);
+  }
+  66% {
+    transform: translate3d(-2px, -4px, 0) rotateZ(-0.8deg) rotateY(-1deg);
+  }
+}
+
+.dh-tarot-3d {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dh-tarot-3d.flipped {
+  transform: rotateY(180deg);
+}
+
+.dh-tarot-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--pl-deep);
+  border: 2.5px solid rgba(255, 255, 255, 0.86);
+  box-shadow:
+    0 0 0 3px var(--pl-deep),
+    0 0 0 5px color-mix(in srgb, var(--pl-accent) 80%, transparent),
+    0 24px 52px rgba(0, 6, 30, 0.92),
+    0 0 42px color-mix(in srgb, var(--pl-accent) 50%, transparent);
+}
+
+.dh-tarot-front {
+  display: flex;
+  flex-direction: column;
+}
+
+.dh-tarot-inner {
+  position: relative;
+  flex: 1;
+  margin: 5px;
+  border: 1.5px solid color-mix(in srgb, var(--pl-accent) 72%, transparent);
+  border-radius: 3px;
+  overflow: hidden;
+  background: linear-gradient(160deg, var(--pl-tint) 0%, var(--pl-deep) 100%);
+  display: flex;
+  flex-direction: column;
+}
+
+.dh-tarot-art-wrap {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+}
+
+.dh-tarot-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+  filter: brightness(1.06) contrast(1.04) saturate(1.08);
+  transition: transform 0.7s ease;
+}
+
+.dh-tarot-3d.playing .dh-tarot-art {
+  transform: scale(1.05);
+}
+
+.dh-tarot-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  transition: opacity 0.25s ease;
+}
+
+.dh-tarot-arch {
+  background: linear-gradient(180deg, rgba(var(--pl-deep-rgb, 6, 18, 52), 0.94), rgba(4, 8, 22, 0.98));
+  border-top: 1.5px solid rgba(var(--pl-accent-rgb, 175, 240, 255), 0.7);
+  padding: 5px 6px 6px;
+  text-align: center;
+}
+
+.dh-tarot-numeral {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--p3-white);
+  letter-spacing: 0.16em;
+  line-height: 1.05;
+  text-shadow: 0 0 10px rgba(var(--pl-accent-rgb, 0, 229, 255), 0.9);
+}
+
+.dh-tarot-arcana {
+  font-family: var(--font-cond);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--pl-accent, var(--p3-cyan));
+  text-transform: uppercase;
+  margin-top: 1px;
+}
+
+.dh-tarot-back {
+  transform: rotateY(180deg);
+  padding: 7px;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(165deg, rgba(var(--pl-tint-rgb, 7, 30, 88), 0.96) 0%, rgba(var(--pl-deep-rgb, 3, 10, 34), 1) 100%);
+}
+
+.dh-tarot-back-inner {
+  flex: 1;
+  border: 1.5px solid rgba(var(--pl-accent-rgb, 0, 229, 255), 0.65);
+  border-radius: 3px;
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 7px;
+  overflow: hidden;
+}
+
+/* Floating Player Controls directly over the smooth darkened bottom of fundo.jpg */
+.dh-player-deck {
+  position: relative;
+  z-index: 12;
+  padding: 12px 24px calc(20px + var(--safe-bottom));
+  background: transparent;
+}
+
+@media (min-width: 720px) {
+  .dh-player-deck {
+    max-width: 500px;
+    width: 100%;
+    margin: 0 auto 12px;
+  }
+}
+
+/* Live GPU-Animated Segmented LED Equalizer (brick-masked slot + GPU scaleY inner fill, 0 layout reflow!) */
+.dh-led-eq {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 5px;
+  height: 54px;
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 0 2px;
+  pointer-events: none;
+  contain: layout style paint;
+}
+
+.dh-led-col-slot {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  -webkit-mask-image: repeating-linear-gradient(
+    to top,
+    #000 0px,
+    #000 2.5px,
+    transparent 2.5px,
+    transparent 4.5px
+  );
+  mask-image: repeating-linear-gradient(
+    to top,
+    #000 0px,
+    #000 2.5px,
+    transparent 2.5px,
+    transparent 4.5px
+  );
+}
+
+.dh-led-col-mask {
+  width: 100%;
+  height: 100%;
+  transform-origin: bottom center;
+  will-change: transform;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--pl-deep) 82%, var(--pl-tint)) 0%,
+    color-mix(in srgb, var(--pl-tint) 60%, var(--pl-accent)) 42%,
+    var(--pl-accent) 100%
+  );
+}
+
+.dh-now-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.dh-now-title {
+  font-family: var(--font-display);
+  font-size: clamp(22px, 6vw, 30px);
+  letter-spacing: 0.02em;
+  line-height: 1.04;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dh-now-artist {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: rgba(185, 232, 255, 0.82);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 2px;
+}
+
+/* Whisper-clean glowing seek line */
+.dh-seek-area {
+  margin: 4px 0 12px;
+}
+
+.dh-seek-hit {
+  height: 20px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.dh-seek-rail {
+  width: 100%;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+/* GPU transform scaleX seek bar (zero layout reflow!) */
+.dh-seek-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 99px;
+  transform-origin: left center;
+  background: linear-gradient(90deg, #5e72ff 0%, #00e5ff 80%, #ffffff 100%);
+  will-change: transform;
+}
+
+.dh-seek-times {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.55);
+  margin-top: 2px;
+}
+
+.dh-transport {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 340px;
+  margin: 0 auto 14px;
+}
+
+.dh-t-btn {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.78);
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.18s ease;
+}
+
+.dh-t-btn:active {
+  transform: scale(0.88);
+}
+
+.dh-t-btn.on {
+  color: var(--p3-cyan);
+  filter: drop-shadow(0 0 8px rgba(0, 229, 255, 0.75));
+}
+
+.dh-t-btn.smart {
+  color: #ff4d7d;
+  filter: drop-shadow(0 0 10px rgba(255, 30, 77, 0.8));
+}
+
+.dh-t-dot {
+  position: absolute;
+  bottom: 4px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.dh-play-orb {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, #ffffff 0%, #a5d8ff 30%, #4d7cff 70%, #00d2ff 100%);
+  color: var(--p3-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 0 32px rgba(0, 210, 255, 0.65),
+    0 10px 26px rgba(0, 6, 30, 0.75);
+  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.24s ease;
+}
+
+.dh-play-orb:hover {
+  transform: scale(1.08);
+  box-shadow: 0 0 42px rgba(0, 229, 255, 0.9);
+}
+
+.dh-play-orb:active {
+  transform: scale(0.92);
+}
+
+.dh-player-footer-icons {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  max-width: 340px;
+  margin: 0 auto;
+}
+
+.dh-foot-icon {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(205, 232, 255, 0.62);
+  padding: 4px 10px;
+  transition: color 0.18s ease, transform 0.18s ease;
+}
+
+.dh-seek-fill.dynamic {
+  background: linear-gradient(90deg, var(--pl-secondary) 0%, var(--pl-accent) 80%, #ffffff 100%);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--pl-accent) 85%, transparent);
+}
+
+.dh-t-btn.on-dynamic {
+  color: var(--pl-accent);
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--pl-accent) 85%, transparent));
+}
+
+.dh-play-orb.dynamic {
+  background: radial-gradient(
+    circle at 30% 25%,
+    #ffffff 0%,
+    rgba(255, 255, 255, 0.85) 20%,
+    var(--pl-accent) 64%,
+    var(--pl-secondary) 100%
+  );
+  box-shadow:
+    0 0 34px color-mix(in srgb, var(--pl-accent) 72%, transparent),
+    0 10px 26px rgba(0, 6, 30, 0.78);
+  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.dh-foot-icon.active-dynamic {
+  color: var(--pl-accent, var(--p3-cyan));
+  transform: translateY(-2px);
+}
+
+/* ==========================================================================
+   PERSONA 3 RELOAD FULLSCREEN TILTED COMMAND MENU
+   ========================================================================== */
+
+.dh-p3-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: #030d2b;
+  animation: dhMenuFade 0.18s ease-out;
+  overflow: hidden;
+}
+
+.dh-p3-menu-bg {
+  position: absolute;
+  inset: 0;
+  background-image: url('/assets/p3/menu-p3.jpg');
+  background-size: cover;
+  background-position: center;
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.dh-p3-menu-stack {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transform: rotate(-7deg) skewX(-8deg);
+}
+
+.dh-p3-menu-btn {
+  position: relative;
+  font-family: var(--font-display);
+  font-size: clamp(36px, 10vw, 58px);
+  line-height: 0.96;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #6bf0ff;
+  padding: 5px 28px;
+  text-shadow: 3px 3px 0 rgba(0, 16, 62, 0.72);
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.16s ease;
+  animation: dhMenuItemIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dh-p3-menu-btn:nth-child(1) { animation-delay: 0.02s; }
+.dh-p3-menu-btn:nth-child(2) { animation-delay: 0.06s; }
+.dh-p3-menu-btn:nth-child(3) { animation-delay: 0.1s; }
+.dh-p3-menu-btn:nth-child(4) { animation-delay: 0.14s; }
+.dh-p3-menu-btn:nth-child(5) { animation-delay: 0.18s; }
+
+@keyframes dhMenuItemIn {
+  0% { opacity: 0; transform: translateX(-42px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+.dh-p3-menu-btn:hover,
+.dh-p3-menu-btn.active {
+  color: var(--p3-crimson);
+  transform: scale(1.12) translateX(10px);
+  text-shadow: none;
+  z-index: 5;
+}
+
+.dh-p3-menu-btn.active::before,
+.dh-p3-menu-btn:hover::before {
+  content: '';
+  position: absolute;
+  inset: -4px -22px -4px -18px;
+  background: var(--p3-white);
+  clip-path: polygon(9% 12%, 100% 0%, 92% 96%, 0% 100%);
+  z-index: -1;
+  box-shadow: 6px 6px 0 rgba(255, 30, 77, 0.35);
+}
+
+/* ==========================================================================
+   CUT-IN TOAST & GLASS SHEETS
+   ========================================================================== */
+
+.dh-toast {
+  position: fixed;
+  top: calc(64px + var(--safe-top));
+  left: 16px;
+  right: 16px;
+  max-width: 390px;
+  margin: 0 auto;
+  z-index: 130;
+  border-radius: 18px;
+  background: rgba(6, 18, 56, 0.9);
+  border: 1.5px solid rgba(0, 229, 255, 0.6);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 16px 38px rgba(0, 6, 30, 0.78), 0 0 26px rgba(0, 229, 255, 0.32);
+  overflow: hidden;
+  animation: dhToastIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dh-toast-cutin-bg {
+  position: absolute;
+  inset: 0;
+  background-image: url('/assets/p3/cutin.jpg');
+  background-size: cover;
+  background-position: center;
+  opacity: 0.32;
+}
+
+.dh-toast-body {
+  position: relative;
+  z-index: 2;
+  padding: 11px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dh-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgba(2, 6, 20, 0.74);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: dhMenuFade 0.16s ease;
+}
+
+.dh-sheet {
+  width: 100%;
+  max-width: 500px;
+  max-height: 82vh;
+  border-radius: 28px 28px 0 0;
+  background: linear-gradient(180deg, rgba(12, 30, 82, 0.96) 0%, rgba(4, 10, 28, 0.98) 100%);
+  border-top: 1.5px solid rgba(0, 229, 255, 0.45);
+  padding: 18px 20px calc(22px + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 -20px 50px rgba(0, 0, 0, 0.8);
+  animation: dhSpringUp 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dh-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.dh-sheet-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: 0.04em;
+  color: var(--p3-white);
+}
+
+.dh-sheet-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.dh-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #4b78ff 0%, #00d2ff 100%);
+  color: var(--p3-ink);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: 0 8px 22px rgba(0, 180, 255, 0.35);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.dh-pill-btn:hover {
+  transform: scale(1.04);
+}
+
+.dh-pill-btn.ghost {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--p3-white);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: none;
+}
+
+.dh-lyric-line {
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.42);
+  cursor: pointer;
+  transition: all 0.22s ease;
+}
+
+.dh-lyric-line.active {
+  color: var(--p3-white);
+  font-size: 20px;
+  font-weight: 700;
+  background: rgba(0, 229, 255, 0.14);
+  text-shadow: 0 0 14px rgba(0, 229, 255, 0.6);
+}
+
+/* ==========================================================================
+   KEYFRAMES
+   ========================================================================== */
+
+@keyframes dhSpringUp {
+  0% { opacity: 0; transform: translateY(24px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes dhFadeSlide {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes dhDuoLeftIn {
+  0% { opacity: 0; transform: rotate(-12deg) translateY(26px) scale(0.92); }
+  100% { opacity: 1; transform: rotate(-5deg) translateY(-4px) scale(1); }
+}
+
+@keyframes dhDuoRightIn {
+  0% { opacity: 0; transform: rotate(10deg) translateY(34px) scale(0.92); }
+  100% { opacity: 1; transform: rotate(4.5deg) translateY(14px) scale(1); }
+}
+
+@keyframes dhToastIn {
+  0% { opacity: 0; transform: translateY(-16px) scale(0.95); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes dhMenuFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}

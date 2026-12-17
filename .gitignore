@@ -1,0 +1,32 @@
+# Dependencies & build output
+node_modules/
+dist/
+
+# Personal music library & audio files (NEVER commit user audio)
+musicas/
+*.mp3
+*.m4a
+*.flac
+*.wav
+*.ogg
+*.opus
+*.webm
+
+# Personal local database, playlists, cached covers & transcoded audio
+server/data/
+*.db
+*.sqlite
+
+# Local downloaded binaries (each user downloads yt-dlp / cloudflared for their own OS)
+bin/
+
+# Local reference artwork folder (app uses client/public/assets/ and client/public/icons/)
+imgs/
+
+# Legacy/local scripts & environment files
+Iniciar-DarkHour.bat
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
