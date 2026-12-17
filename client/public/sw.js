@@ -1,4 +1,4 @@
-const CACHE_NAME = 'musica-p3-v23';
+const CACHE_NAME = 'musica-p3-v24';
 
 const PRECACHE_URLS = [
   '/',
@@ -87,16 +87,23 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetchWithTimeout(request, 2500)
         .then((res) => {
-          if (res && res.ok) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(request, clone));
+          // Treat 502/503/504/4xx (e.g. Tailscale 502 when PC is off or server stopped) as offline -> fall back to cache!
+          if (!res || !res.ok) {
+            throw new Error(`HTTP ${res ? res.status : 0}`);
           }
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(request, clone));
           return res;
         })
         .catch(() =>
           caches
             .match(request, { ignoreSearch: request.mode === 'navigate' })
-            .then((r) => r || (request.mode === 'navigate' ? caches.match('/index.html') : undefined))
+            .then((r) =>
+              r ||
+              (request.mode === 'navigate'
+                ? caches.match('/index.html').then((idx) => idx || caches.match('/'))
+                : undefined)
+            )
         )
     );
     return;
@@ -104,15 +111,17 @@ self.addEventListener('fetch', (event) => {
 
   // Heavy static media (fonts, Persona 3 images, icons): Cache-First for instant 0ms offline boot!
   event.respondWith(
-    caches.match(request).then((cached) => {
+    caches.match(request, { ignoreSearch: true }).then((cached) => {
       if (cached) return cached;
-      return fetch(request).then((res) => {
-        if (res && res.ok) {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(request, clone));
-        }
-        return res;
-      });
+      return fetch(request)
+        .then((res) => {
+          if (res && res.ok) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(request, clone));
+          }
+          return res;
+        })
+        .catch(() => caches.match(request, { ignoreSearch: true }));
     })
   );
 });
