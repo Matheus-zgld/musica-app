@@ -1,11 +1,24 @@
 /**
  * Subtle synthesized Persona 3 Reload UI sound effects (zero audio files needed, 100% offline).
+ * Auto-suspends AudioContext right after each short SFX so Android/iOS Bluetooth A2DP
+ * stays in native hardware-buffered deep-buffer mode with ZERO audio stuttering!
  */
 let ctx = null;
 let sfxEnabled = true;
+let suspendTimer = null;
 
 export function setUiSfxEnabled(enabled) {
   sfxEnabled = Boolean(enabled);
+}
+
+function scheduleSuspend(c) {
+  if (suspendTimer) clearTimeout(suspendTimer);
+  suspendTimer = setTimeout(() => {
+    suspendTimer = null;
+    if (c && c.state === 'running') {
+      c.suspend().catch(() => {});
+    }
+  }, 350);
 }
 
 function getCtx() {
@@ -14,11 +27,12 @@ function getCtx() {
     if (!ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return null;
-      ctx = new AudioCtx();
+      ctx = new AudioCtx({ latencyHint: 'playback' });
     }
     if (ctx.state === 'suspended') {
       ctx.resume().catch(() => {});
     }
+    scheduleSuspend(ctx);
     return ctx;
   } catch {
     return null;

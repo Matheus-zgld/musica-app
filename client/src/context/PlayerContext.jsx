@@ -54,8 +54,8 @@ export function PlayerProvider({ children }) {
   const [volume, setVolumeState] = useState(1);
   const [shuffleMode, setShuffleMode] = useState('off'); // 'off' | 'normal' | 'smart'
   const [loopMode, setLoopMode] = useState('all'); // 'off' | 'all' | 'one'
-  const [eqGains, setEqGains] = useState(EQ_PRESETS.persona);
-  const [eqPreset, setEqPreset] = useState('persona');
+  const [eqGains, setEqGains] = useState(EQ_PRESETS.flat);
+  const [eqPreset, setEqPreset] = useState('flat');
 
   // Cached Cover ObjectURLs (work 100% offline!)
   const [coverUrls, setCoverUrls] = useState({});
@@ -67,6 +67,8 @@ export function PlayerProvider({ children }) {
   const audioRef = useRef(null);
   const audioCtxRef = useRef(null);
   const analyserRef = useRef(null);
+  const analyserModeRef = useRef('none'); // 'none' | 'tap' (native Bluetooth-safe) | 'eq' (full WebAudio EQ)
+  const tapStreamRef = useRef(null);
   const eqFiltersRef = useRef([]);
   const activeObjectUrlRef = useRef(null);
   const recentPlayedRef = useRef([]);
@@ -74,6 +76,9 @@ export function PlayerProvider({ children }) {
   const prevTrackRef = useRef(null);
   const tracksRef = useRef(tracks);
   tracksRef.current = tracks;
+  const isPlayingRef = useRef(isPlaying);
+  isPlayingRef.current = isPlaying;
+  const lastServerSigRef = useRef('');
   const silentSyncingRef = useRef(false);
   const completedJobIdsRef = useRef(new Set());
   const wasPlayingBeforePreviewRef = useRef(false);
@@ -136,20 +141,33 @@ export function PlayerProvider({ children }) {
           const serverMtime = Number(t.mtimeMs || 0);
           return serverMtime > 0 && Math.abs(serverMtime - cachedMtime) > 2000;
         });
+        let pendingSyncedBatch = [];
         for (const t of missingOrUpdated) {
           try {
             await syncTrackOffline(t, 'opus64');
             newlySynced++;
-            setSyncedIds((prev) => new Set([...prev, t.id]));
+            pendingSyncedBatch.push(t.id);
+            // Batch React state updates every 5 tracks so IndexedDB sync never stutters Bluetooth playback!
+            if (pendingSyncedBatch.length >= 5) {
+              const batch = pendingSyncedBatch;
+              pendingSyncedBatch = [];
+              setSyncedIds((prev) => new Set([...prev, ...batch]));
+            }
             // Cache cover ObjectURL too
             const covRec = await getCoverBlobRecord(t.id);
             if (covRec?.blob) {
               setCoverUrls((prev) => (prev[t.id] ? prev : { ...prev, [t.id]: URL.createObjectURL(covRec.blob) }));
             }
+            // Yield gently to keep audio decoding & Bluetooth A2DP jitter-free
+            await new Promise((r) => setTimeout(r, isPlayingRef.current ? 420 : 60));
           } catch {
             // Stop batch if PC disconnected mid-sync
             break;
           }
+        }
+        if (pendingSyncedBatch.length > 0) {
+          const batch = pendingSyncedBatch;
+          setSyncedIds((prev) => new Set([...prev, ...batch]));
         }
         if (newlySynced > 0) {
           showToast(
@@ -164,70 +182,160 @@ export function PlayerProvider({ children }) {
     [showToast]
   );
 
-  // Initialize Web Audio Graph (Analyser + 5-Band EQ)
-  const ensureAudioGraph = useCallback(() => {
-    const audio = audioRef.current;
-    if (!audio || audioCtxRef.current) return;
-    try {
+  // Bluetooth-Safe Web Audio Architecture:
+  // 1) Default ("tap" mode): keeps <audio> 100% on native hardware-buffered Bluetooth A2DP output!
+  //    Uses read-only captureStream() -> AnalyserNode (NOT connected to destination) so the 22-column LED
+  //    equalizer reacts live to the real frequencies with ZERO WebAudio buffer underruns or Bluetooth stuttering!
+  // 2) Explicit EQ ("eq" mode): only attaches createMediaElementSource() if the user manually enables non-flat EQ,
+  //    using { latencyHint: 'playback' } for a large Bluetooth-safe buffer.
+  const ensureAudioGraph = useCallback(
+    ({ forceEq = false } = {}) => {
+      const audio = audioRef.current;
+      if (!audio) return;
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      const source = ctx.createMediaElementSource(audio);
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 128;
-      analyser.smoothingTimeConstant = 0.84;
 
-      const filters = EQ_FREQUENCIES.map((freq, idx) => {
-        const filter = ctx.createBiquadFilter();
-        filter.type = idx === 0 ? 'lowshelf' : idx === EQ_FREQUENCIES.length - 1 ? 'highshelf' : 'peaking';
-        filter.frequency.value = freq;
-        filter.Q.value = 1.1;
-        filter.gain.value = eqGains[idx] || 0;
-        return filter;
+      const hasCustomEq = forceEq || eqGains.some((g) => Math.abs(Number(g) || 0) > 0.05);
+
+      // If already in full EQ mode, nothing to upgrade
+      if (analyserModeRef.current === 'eq' && audioCtxRef.current) return;
+
+      // Upgrade from read-only tap to full EQ ONLY if user explicitly enabled non-flat EQ
+      if (hasCustomEq) {
+        try {
+          if (audioCtxRef.current && analyserModeRef.current === 'tap') {
+            audioCtxRef.current.close().catch(() => {});
+            audioCtxRef.current = null;
+            analyserRef.current = null;
+          }
+          const ctx = new AudioCtx({ latencyHint: 'playback' });
+          const source = ctx.createMediaElementSource(audio);
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 128;
+          analyser.smoothingTimeConstant = 0.84;
+
+          const filters = EQ_FREQUENCIES.map((freq, idx) => {
+            const filter = ctx.createBiquadFilter();
+            filter.type = idx === 0 ? 'lowshelf' : idx === EQ_FREQUENCIES.length - 1 ? 'highshelf' : 'peaking';
+            filter.frequency.value = freq;
+            filter.Q.value = 1.1;
+            filter.gain.value = eqGains[idx] || 0;
+            return filter;
+          });
+
+          let node = source;
+          for (const f of filters) {
+            node.connect(f);
+            node = f;
+          }
+          node.connect(analyser);
+          analyser.connect(ctx.destination);
+
+          audioCtxRef.current = ctx;
+          analyserRef.current = analyser;
+          eqFiltersRef.current = filters;
+          analyserModeRef.current = 'eq';
+        } catch {
+          // ignore WebAudio fallback
+        }
+        return;
+      }
+
+      // Native Bluetooth-safe read-only tap for live LED equalizer (NEVER routes speaker output through WebAudio!)
+      const hasLiveTap =
+        analyserModeRef.current === 'tap' &&
+        audioCtxRef.current &&
+        tapStreamRef.current?.getAudioTracks().some((t) => t.readyState === 'live');
+      if (hasLiveTap) return;
+
+      if (analyserModeRef.current === 'tap' && audioCtxRef.current) {
+        audioCtxRef.current.close().catch(() => {});
+        audioCtxRef.current = null;
+        analyserRef.current = null;
+        tapStreamRef.current = null;
+        analyserModeRef.current = 'none';
+      }
+
+      const captureFn = audio.captureStream || audio.mozCaptureStream;
+      if (typeof captureFn === 'function') {
+        try {
+          const stream = captureFn.call(audio);
+          if (stream && stream.getAudioTracks().length > 0) {
+            const ctx = new AudioCtx({ latencyHint: 'playback' });
+            const source = ctx.createMediaStreamSource(stream);
+            const analyser = ctx.createAnalyser();
+            analyser.fftSize = 128;
+            analyser.smoothingTimeConstant = 0.84;
+            // Intentionally NOT connected to ctx.destination -> native Bluetooth A2DP handles 100% of audio output!
+            source.connect(analyser);
+
+            audioCtxRef.current = ctx;
+            analyserRef.current = analyser;
+            tapStreamRef.current = stream;
+            analyserModeRef.current = 'tap';
+          }
+        } catch {
+          // Safe fallback: native <audio> continues playing cleanly without stuttering
+        }
+      }
+    },
+    [eqGains]
+  );
+
+  // Suspend read-only analyser AudioContext when screen turns off / app goes to background (0% WebAudio CPU in pocket!)
+  useEffect(() => {
+    const onVisChange = () => {
+      const ctx = audioCtxRef.current;
+      if (!ctx || analyserModeRef.current !== 'tap') return;
+      if (document.hidden) {
+        if (ctx.state === 'running') ctx.suspend().catch(() => {});
+      } else if (isPlayingRef.current) {
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      }
+    };
+    document.addEventListener('visibilitychange', onVisChange);
+    return () => document.removeEventListener('visibilitychange', onVisChange);
+  }, []);
+
+  const updateEqBand = useCallback(
+    (bandIndex, gainDb) => {
+      setEqPreset('custom');
+      setEqGains((prev) => {
+        const next = [...prev];
+        next[bandIndex] = gainDb;
+        if (next.some((g) => Math.abs(g) > 0.05) && analyserModeRef.current !== 'eq') {
+          ensureAudioGraph({ forceEq: true });
+        }
+        if (eqFiltersRef.current[bandIndex]) {
+          eqFiltersRef.current[bandIndex].gain.value = gainDb;
+        }
+        setMeta('eqGains', next);
+        setMeta('eqPreset', 'custom');
+        return next;
       });
+    },
+    [ensureAudioGraph]
+  );
 
-      let node = source;
-      for (const f of filters) {
-        node.connect(f);
-        node = f;
+  const applyEqPreset = useCallback(
+    (presetKey) => {
+      const values = EQ_PRESETS[presetKey] || EQ_PRESETS.flat;
+      setEqPreset(presetKey);
+      setEqGains(values);
+      if (values.some((g) => Math.abs(g) > 0.05) && analyserModeRef.current !== 'eq') {
+        ensureAudioGraph({ forceEq: true });
       }
-      node.connect(analyser);
-      analyser.connect(ctx.destination);
-
-      audioCtxRef.current = ctx;
-      analyserRef.current = analyser;
-      eqFiltersRef.current = filters;
-    } catch {
-      // ignore WebAudio fallback
-    }
-  }, [eqGains]);
-
-  const updateEqBand = useCallback((bandIndex, gainDb) => {
-    setEqPreset('custom');
-    setEqGains((prev) => {
-      const next = [...prev];
-      next[bandIndex] = gainDb;
-      if (eqFiltersRef.current[bandIndex]) {
-        eqFiltersRef.current[bandIndex].gain.value = gainDb;
-      }
-      setMeta('eqGains', next);
-      return next;
-    });
-  }, []);
-
-  const applyEqPreset = useCallback((presetKey) => {
-    const values = EQ_PRESETS[presetKey] || EQ_PRESETS.flat;
-    setEqPreset(presetKey);
-    setEqGains(values);
-    values.forEach((g, idx) => {
-      if (eqFiltersRef.current[idx]) {
-        eqFiltersRef.current[idx].gain.value = g;
-      }
-    });
-    setMeta('eqGains', values);
-    setMeta('eqPreset', presetKey);
-    playP3Tick();
-  }, []);
+      values.forEach((g, idx) => {
+        if (eqFiltersRef.current[idx]) {
+          eqFiltersRef.current[idx].gain.value = g;
+        }
+      });
+      setMeta('eqGains', values);
+      setMeta('eqPreset', presetKey);
+      playP3Tick();
+    },
+    [ensureAudioGraph]
+  );
 
   const refreshFromServer = useCallback(async () => {
     try {
@@ -277,13 +385,20 @@ export function PlayerProvider({ children }) {
       }
 
       const freshTracks = lib.tracks || [];
-      setTracks(freshTracks);
-      setPlaylists(lib.playlists || []);
-      await saveTracksToVault(freshTracks);
-      await savePlaylistsToVault(lib.playlists || []);
-      await refreshSyncedIds();
+      const freshPlaylists = lib.playlists || [];
+      const serverSig = `${lib.updatedAt || 0}:${freshTracks.length}:${freshPlaylists.length}`;
+      const hasChanges = serverSig !== lastServerSigRef.current || tracksRef.current.length !== freshTracks.length;
 
-      // Silently cache new songs offline in background!
+      if (hasChanges) {
+        lastServerSigRef.current = serverSig;
+        setTracks(freshTracks);
+        setPlaylists(freshPlaylists);
+        await saveTracksToVault(freshTracks);
+        await savePlaylistsToVault(freshPlaylists);
+        await refreshSyncedIds();
+      }
+
+      // Silently cache new/updated songs offline in background!
       runSilentAutoSync(freshTracks);
 
       return { online: true, tracks: freshTracks };
@@ -302,8 +417,8 @@ export function PlayerProvider({ children }) {
         loadTracksFromVault(),
         loadPlaylistsFromVault(),
         getMeta('sfxEnabled', true),
-        getMeta('eqGains', EQ_PRESETS.persona),
-        getMeta('eqPreset', 'persona'),
+        getMeta('eqGains', EQ_PRESETS.flat),
+        getMeta('eqPreset', 'flat'),
         getMeta('lastTrackId', null),
       ]);
 
@@ -312,8 +427,14 @@ export function PlayerProvider({ children }) {
       if (vaultPlaylists.length > 0) setPlaylists(vaultPlaylists);
       setSfxEnabledState(Boolean(savedSfx));
       setUiSfxEnabled(Boolean(savedSfx));
-      if (Array.isArray(savedEq)) setEqGains(savedEq);
-      if (savedEqPreset) setEqPreset(savedEqPreset);
+      // Migrate legacy default 'persona' preset cleanly to native Bluetooth-safe 'flat' unless user explicitly picked another EQ
+      if (savedEqPreset && savedEqPreset !== 'persona') {
+        if (Array.isArray(savedEq)) setEqGains(savedEq);
+        setEqPreset(savedEqPreset);
+      } else {
+        setEqGains(EQ_PRESETS.flat);
+        setEqPreset('flat');
+      }
       if (savedLastTrack) setCurrentTrackId(savedLastTrack);
       else if (vaultTracks.length > 0) setCurrentTrackId(vaultTracks[0].id);
 
@@ -336,9 +457,10 @@ export function PlayerProvider({ children }) {
       }
     })();
 
+    // Gentle 60s heartbeat (skipped while screen is off!) so IndexedDB/GC NEVER interrupts Bluetooth audio!
     const hb = setInterval(() => {
-      refreshFromServer();
-    }, 15000);
+      if (!document.hidden) refreshFromServer();
+    }, 60000);
 
     return () => {
       mounted = false;
@@ -518,14 +640,14 @@ export function PlayerProvider({ children }) {
       audio.src = srcUrl;
       audio.load();
 
-      ensureAudioGraph();
-      if (audioCtxRef.current?.state === 'suspended') {
-        audioCtxRef.current.resume().catch(() => {});
-      }
-
       try {
         await audio.play();
         setIsPlaying(true);
+        // Attach Bluetooth-safe read-only captureStream tap AFTER playback starts so audio track is active!
+        ensureAudioGraph();
+        if (audioCtxRef.current?.state === 'suspended' && !document.hidden) {
+          audioCtxRef.current.resume().catch(() => {});
+        }
         recordTelemetry(track.id, 'start', 0);
       } catch {
         setIsPlaying(false);
@@ -929,8 +1051,30 @@ export function PlayerProvider({ children }) {
       if (currentTrackId) recordTelemetry(currentTrackId, 'complete', 1);
       nextTrackRef.current?.({ fromAutoEnd: true });
     };
-    const onPause = () => setIsPlaying(false);
-    const onPlay = () => setIsPlaying(true);
+    const onPause = () => {
+      setIsPlaying(false);
+      if ('mediaSession' in navigator) {
+        try {
+          navigator.mediaSession.playbackState = 'paused';
+        } catch {
+          // ignore
+        }
+      }
+    };
+    const onPlay = () => {
+      setIsPlaying(true);
+      ensureAudioGraph();
+      if (audioCtxRef.current?.state === 'suspended' && !document.hidden) {
+        audioCtxRef.current.resume().catch(() => {});
+      }
+      if ('mediaSession' in navigator) {
+        try {
+          navigator.mediaSession.playbackState = 'playing';
+        } catch {
+          // ignore
+        }
+      }
+    };
 
     audio.addEventListener('timeupdate', onTimeUpdate);
     audio.addEventListener('loadedmetadata', onLoadedMeta);
@@ -962,7 +1106,7 @@ export function PlayerProvider({ children }) {
       audio.removeEventListener('pause', onPause);
       audio.removeEventListener('play', onPlay);
     };
-  }, [currentTrackId, recordTelemetry]);
+  }, [currentTrackId, ensureAudioGraph, recordTelemetry]);
 
   const upcomingTracks = React.useMemo(() => {
     const manual = manualNextIds.map((id) => tracks.find((t) => t.id === id)).filter(Boolean);
@@ -1088,7 +1232,7 @@ export function PlayerProvider({ children }) {
   return (
     <PlayerContext.Provider value={value}>
       <PlaybackTimeContext.Provider value={timeValue}>
-        <audio ref={audioRef} preload="metadata" playsInline />
+        <audio ref={audioRef} preload="auto" playsInline />
         {children}
       </PlaybackTimeContext.Provider>
     </PlayerContext.Provider>

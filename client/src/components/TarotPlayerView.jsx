@@ -315,8 +315,14 @@ export default function TarotPlayerView({ onOpenSearch }) {
 
     let rafId = null;
     let data = null;
+    const lastBricks = new Int8Array(LED_COL_COUNT);
 
     const tick = () => {
+      // Never burn CPU animating LEDs when the phone screen is off / app is backgrounded!
+      if (document.hidden) {
+        rafId = null;
+        return;
+      }
       const analyser = analyserRef.current;
       if (analyser) {
         if (!data) data = new Uint8Array(analyser.frequencyBinCount);
@@ -337,28 +343,40 @@ export default function TarotPlayerView({ onOpenSearch }) {
         for (let i = 0; i < LED_COL_COUNT; i++) {
           const el = ledColRefs.current[i];
           if (!el) continue;
-          // Musical distribution across spectrum (denser in bass/mids, energized highs)
           const binIdx = Math.min(usableBins - 1, Math.floor((i / LED_COL_COUNT) * usableBins));
           const neighbor = Math.min(usableBins - 1, binIdx + 1);
           const raw = (data[binIdx] * 0.65 + data[neighbor] * 0.35) / 255;
-          // Boost higher frequencies slightly so right-side bars dance as vibrantly as bass
           const boosted = Math.min(1, raw * (1.02 + (i / LED_COL_COUNT) * 0.45));
 
-          // Fast attack, smooth VU-meter release
           const prev = levels[i] || 0.1;
           const smoothed = boosted > prev ? prev + (boosted - prev) * 0.58 : prev - (prev - boosted) * 0.18;
           levels[i] = smoothed;
 
-          // Snap cleanly to whole LED bricks (1..12) so bricks never slice mid-bar!
           const bricksLit = Math.max(1, Math.min(LED_BRICKS, Math.round(smoothed * LED_BRICKS)));
-          el.style.transform = `scaleY(${(bricksLit / LED_BRICKS).toFixed(4)})`;
+          if (lastBricks[i] !== bricksLit) {
+            lastBricks[i] = bricksLit;
+            el.style.transform = `scaleY(${(bricksLit / LED_BRICKS).toFixed(4)})`;
+          }
         }
       }
       rafId = requestAnimationFrame(tick);
     };
 
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+    const onVisChange = () => {
+      if (!document.hidden && !rafId) {
+        rafId = requestAnimationFrame(tick);
+      } else if (document.hidden && rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisChange);
+    if (!document.hidden) rafId = requestAnimationFrame(tick);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisChange);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, [analyserRef, isPlaying]);
 
   const similarTracks = React.useMemo(
