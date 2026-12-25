@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   ChevronLeft,
   Search,
@@ -31,6 +31,7 @@ function DarkHourApp() {
     isOnlinePc,
     coverUrls,
     toast,
+    showToast,
     togglePlayPause,
     startSmartShuffleOn,
     createNewPlaylist,
@@ -44,15 +45,99 @@ function DarkHourApp() {
   const [newPlName, setNewPlName] = useState('');
   const [slashKey, setSlashKey] = useState(0);
 
+  // Refs for Android hardware Back button / swipe gesture integration
+  const navStateRef = useRef({ view: 'home', activeFolder: null, menuOpen: false, createPlOpen: false, isPlaying: false });
+  navStateRef.current = { view, activeFolder, menuOpen, createPlOpen, isPlaying };
+  const lastBackExitPromptRef = useRef(0);
+
   // Persona 3 diagonal slash transition between views!
-  const navigateWithSlash = (nextView, folderObj = null) => {
-    if (nextView === view && !folderObj) return;
+  const applyViewTransition = useCallback((nextView, folderObj = null) => {
     setSlashKey((k) => k + 1);
     setTimeout(() => {
-      if (folderObj) setActiveFolder(folderObj);
+      if (folderObj !== undefined && folderObj !== null) setActiveFolder(folderObj);
       setView(nextView);
     }, 90);
-  };
+  }, []);
+
+  const navigateWithSlash = useCallback(
+    (nextView, folderObj = null, { skipHistory = false } = {}) => {
+      const cur = navStateRef.current;
+      if (nextView === cur.view && !folderObj) return;
+      if (!skipHistory) {
+        try {
+          window.history.pushState(
+            { dhApp: true, view: nextView, folder: folderObj || (nextView === 'folder' ? cur.activeFolder : null) },
+            ''
+          );
+        } catch {
+          // ignore history errors
+        }
+      }
+      applyViewTransition(nextView, folderObj);
+    },
+    [applyViewTransition]
+  );
+
+  // Sync Android Back button / edge swipe with in-app screens & protect active music from accidental app close!
+  useEffect(() => {
+    try {
+      window.history.replaceState({ dhRoot: true, view: 'home', folder: null }, '');
+      window.history.pushState({ dhGuard: true, view: 'home', folder: null }, '');
+    } catch {
+      // ignore
+    }
+
+    const onPopState = (e) => {
+      const cur = navStateRef.current;
+      const st = e.state || {};
+
+      // 1. Close open modals/menus first without leaving current view or stopping music
+      if (cur.createPlOpen) {
+        setCreatePlOpen(false);
+        try {
+          window.history.pushState({ dhApp: true, view: cur.view, folder: cur.activeFolder }, '');
+        } catch {}
+        return;
+      }
+      if (cur.menuOpen) {
+        setMenuOpen(false);
+        try {
+          window.history.pushState({ dhApp: true, view: cur.view, folder: cur.activeFolder }, '');
+        } catch {}
+        return;
+      }
+
+      // 2. Navigate back cleanly between in-app views (Player -> Playlist -> Home, Search -> Home)
+      if (cur.view !== 'home') {
+        const targetView = st.view && st.view !== cur.view ? st.view : 'home';
+        const targetFolder = targetView === 'folder' ? st.folder || cur.activeFolder : null;
+        if (st.dhRoot) {
+          // Keep the guard entry intact when returning to home so a subsequent Back while playing stays protected
+          try {
+            window.history.pushState({ dhGuard: true, view: 'home', folder: null }, '');
+          } catch {}
+        }
+        applyViewTransition(targetView, targetFolder);
+        return;
+      }
+
+      // 3. On Home screen: if music is actively playing, protect from accidental exit & guide to Home gesture
+      if (st.dhRoot && cur.isPlaying) {
+        const now = Date.now();
+        if (now - lastBackExitPromptRef.current > 2400) {
+          lastBackExitPromptRef.current = now;
+          try {
+            window.history.pushState({ dhGuard: true, view: 'home', folder: null }, '');
+          } catch {}
+          showToast('MÚSICA TOCANDO', 'Use o gesto Home para minimizar sem parar');
+          return;
+        }
+      }
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [applyViewTransition, showToast]);
 
   const handleMenuSelect = (id) => {
     if (id === 'all') {
@@ -105,7 +190,11 @@ function DarkHourApp() {
             className="dh-circle-btn"
             onClick={() => {
               playP3Tick();
-              navigateWithSlash('home');
+              if (window.history.state?.dhApp) {
+                window.history.back();
+              } else {
+                navigateWithSlash('home', null, { skipHistory: true });
+              }
             }}
             title="Voltar"
           >

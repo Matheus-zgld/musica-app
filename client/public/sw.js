@@ -1,4 +1,4 @@
-const CACHE_NAME = 'musica-p3-v26';
+const CACHE_NAME = 'musica-p3-v27';
 
 const PRECACHE_URLS = [
   '/',

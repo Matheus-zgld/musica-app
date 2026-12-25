@@ -78,12 +78,56 @@ export function PlayerProvider({ children }) {
   tracksRef.current = tracks;
   const isPlayingRef = useRef(isPlaying);
   isPlayingRef.current = isPlaying;
+  const currentTrackRef = useRef(null);
+  const currentTimeRef = useRef(0);
+  const lastSavedTimeAtRef = useRef(0);
   const lastServerSigRef = useRef('');
   const silentSyncingRef = useRef(false);
   const completedJobIdsRef = useRef(new Set());
   const wasPlayingBeforePreviewRef = useRef(false);
+  const playTrackRef = useRef(null);
+  const resumeFromMediaSessionRef = useRef(null);
 
   const currentTrack = tracks.find((t) => t.id === currentTrackId) || null;
+  currentTrackRef.current = currentTrack;
+
+  const syncMediaSessionPosition = useCallback((audioEl) => {
+    const audio = audioEl || audioRef.current;
+    if (!audio || !('mediaSession' in navigator) || typeof navigator.mediaSession.setPositionState !== 'function') return;
+    const dur = Number(audio.duration);
+    if (!isFinite(dur) || dur <= 0) return;
+    const pos = Math.max(0, Math.min(dur, Number(audio.currentTime) || 0));
+    try {
+      navigator.mediaSession.setPositionState({
+        duration: dur,
+        playbackRate: audio.playbackRate || 1,
+        position: pos,
+      });
+    } catch {
+      // ignore unsupported position state
+    }
+  }, []);
+
+  const updateMediaSessionMetadata = useCallback(
+    (track) => {
+      if (!track || !('mediaSession' in navigator)) return;
+      const cov = coverUrls[track.id] || (track.hasCover && isOnlinePc ? track.coverUrl : null);
+      const artwork = [];
+      if (cov) artwork.push({ src: cov, sizes: '512x512', type: 'image/jpeg' });
+      artwork.push({ src: '/icons/icon-512.png?v=mlogo5', sizes: '512x512', type: 'image/png' });
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: track.title || 'Faixa',
+          artist: track.artist || 'Desconhecido',
+          album: track.album || 'musica.',
+          artwork,
+        });
+      } catch {
+        // ignore
+      }
+    },
+    [coverUrls, isOnlinePc]
+  );
 
   const showToast = useCallback((title, subtitle = '', { cutIn = false } = {}) => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
@@ -422,13 +466,14 @@ export function PlayerProvider({ children }) {
     let mounted = true;
     (async () => {
       requestPersistentStorage();
-      const [vaultTracks, vaultPlaylists, savedSfx, savedEq, savedEqPreset, savedLastTrack] = await Promise.all([
+      const [vaultTracks, vaultPlaylists, savedSfx, savedEq, savedEqPreset, savedLastTrack, savedLastTime] = await Promise.all([
         loadTracksFromVault(),
         loadPlaylistsFromVault(),
         getMeta('sfxEnabled', true),
         getMeta('eqGains', EQ_PRESETS.flat),
         getMeta('eqPreset', 'flat'),
         getMeta('lastTrackId', null),
+        getMeta('lastTrackTime', 0),
       ]);
 
       if (!mounted) return;
@@ -444,8 +489,16 @@ export function PlayerProvider({ children }) {
         setEqGains(EQ_PRESETS.flat);
         setEqPreset('flat');
       }
-      if (savedLastTrack) setCurrentTrackId(savedLastTrack);
-      else if (vaultTracks.length > 0) setCurrentTrackId(vaultTracks[0].id);
+      if (savedLastTrack) {
+        setCurrentTrackId(savedLastTrack);
+        const restoredSec = Number(savedLastTime) || 0;
+        if (restoredSec > 0) {
+          currentTimeRef.current = restoredSec;
+          setCurrentTime(restoredSec);
+        }
+      } else if (vaultTracks.length > 0) {
+        setCurrentTrackId(vaultTracks[0].id);
+      }
 
       await refreshSyncedIds();
 
@@ -567,23 +620,23 @@ export function PlayerProvider({ children }) {
   );
 
   const playTrack = useCallback(
-    async (track, customQueueTracks = null, sourceKey = null) => {
+    async (track, customQueueTracks = null, sourceKey = null, { startAt = 0 } = {}) => {
       if (!track) return;
       const audio = audioRef.current;
       if (!audio) return;
 
       wasPlayingBeforePreviewRef.current = false;
 
-      const isSameTrack = track.id === currentTrackId && Boolean(audio.src);
+      const isSameTrack = track.id === currentTrackId && Boolean(audio.src) && !audio.error;
       const isChangingPlaylist = Boolean(sourceKey && sourceKey !== activeSourceKey);
 
       // Same track in the SAME playlist/source -> keep current position without restarting!
-      if (isSameTrack && !isChangingPlaylist) {
+      if (isSameTrack && !isChangingPlaylist && startAt === 0) {
         return;
       }
 
       // Same track in a DIFFERENT playlist -> reset to 0:00, switch activeSourceKey & replace queue completely!
-      if (isSameTrack && isChangingPlaylist) {
+      if (isSameTrack && isChangingPlaylist && startAt === 0) {
         setActiveSourceKey(sourceKey);
         setManualNextIds([]);
         if (Array.isArray(customQueueTracks) && customQueueTracks.length > 0) {
@@ -593,14 +646,16 @@ export function PlayerProvider({ children }) {
         audio.pause();
         audio.currentTime = 0;
         audio.load();
+        currentTimeRef.current = 0;
         setCurrentTime(0);
-        ensureAudioGraph();
-        if (audioCtxRef.current?.state === 'suspended') {
-          audioCtxRef.current.resume().catch(() => {});
-        }
+        setMeta('lastTrackTime', 0);
         try {
           await audio.play();
           setIsPlaying(true);
+          ensureAudioGraph({ refreshTap: true });
+          if (audioCtxRef.current?.state === 'suspended' && !document.hidden) {
+            audioCtxRef.current.resume().catch(() => {});
+          }
         } catch {
           setIsPlaying(false);
         }
@@ -643,11 +698,28 @@ export function PlayerProvider({ children }) {
 
       setCurrentTrackId(track.id);
       setMeta('lastTrackId', track.id);
+      currentTimeRef.current = startAt;
+      setCurrentTime(startAt);
+      setMeta('lastTrackTime', startAt);
       recentPlayedRef.current = [...recentPlayedRef.current.slice(-40), track.id];
 
       audio.crossOrigin = 'anonymous';
       audio.src = srcUrl;
       audio.load();
+
+      if (startAt > 0) {
+        const seekOnce = () => {
+          try {
+            if (isFinite(audio.duration) && startAt < audio.duration - 1) {
+              audio.currentTime = startAt;
+            }
+          } catch {
+            // ignore
+          }
+          audio.removeEventListener('loadedmetadata', seekOnce);
+        };
+        audio.addEventListener('loadedmetadata', seekOnce);
+      }
 
       try {
         await audio.play();
@@ -662,22 +734,52 @@ export function PlayerProvider({ children }) {
         setIsPlaying(false);
       }
 
-      if ('mediaSession' in navigator) {
-        const cov = coverUrls[track.id] || (track.hasCover && isOnlinePc ? track.coverUrl : '/icons/icon-512.png');
-        try {
-          navigator.mediaSession.metadata = new MediaMetadata({
-            title: track.title || 'Faixa',
-            artist: track.artist || 'Desconhecido',
-            album: track.album || 'musica.',
-            artwork: [{ src: cov || '/icons/icon-512.png', sizes: '512x512', type: 'image/jpeg' }],
-          });
-        } catch {
-          // ignore
-        }
-      }
+      updateMediaSessionMetadata(track);
+      syncMediaSessionPosition(audio);
     },
-    [activeSourceKey, coverUrls, currentTrackId, ensureAudioGraph, isOnlinePc, queueIds.length, recordTelemetry, showToast, shuffleMode]
+    [
+      activeSourceKey,
+      currentTrackId,
+      ensureAudioGraph,
+      isOnlinePc,
+      queueIds.length,
+      recordTelemetry,
+      showToast,
+      shuffleMode,
+      syncMediaSessionPosition,
+      updateMediaSessionMetadata,
+    ]
   );
+
+  playTrackRef.current = playTrack;
+
+  // Self-healing resume for Bluetooth headset Play button & Toggle Play/Pause:
+  // If Android unloaded the decoder or Blob URL while paused in background, automatically re-hydrates from IndexedDB at the exact saved second!
+  const resumeFromMediaSession = useCallback(async () => {
+    const audio = audioRef.current;
+    const track = currentTrackRef.current || tracksRef.current[0];
+    if (!audio || !track) return;
+
+    const savedPos = currentTimeRef.current || 0;
+
+    if (audio.src && !audio.error && audio.readyState >= 1) {
+      try {
+        if (audioCtxRef.current?.state === 'suspended' && !document.hidden) {
+          audioCtxRef.current.resume().catch(() => {});
+        }
+        await audio.play();
+        setIsPlaying(true);
+        syncMediaSessionPosition(audio);
+        return;
+      } catch {
+        // Fall through to full re-hydration below
+      }
+    }
+
+    await playTrackRef.current?.(track, null, null, { startAt: savedPos });
+  }, [syncMediaSessionPosition]);
+
+  resumeFromMediaSessionRef.current = resumeFromMediaSession;
 
   // Auto-pause main music during 30s search preview & resume seamlessly when preview stops!
   const pauseForPreview = useCallback(() => {
@@ -708,25 +810,16 @@ export function PlayerProvider({ children }) {
       return;
     }
     if (!audio.src) {
-      playTrack(currentTrack);
+      playTrack(currentTrack, null, null, { startAt: currentTimeRef.current || 0 });
       return;
     }
-    ensureAudioGraph();
-    if (audioCtxRef.current?.state === 'suspended') {
-      audioCtxRef.current.resume().catch(() => {});
-    }
     if (audio.paused) {
-      try {
-        await audio.play();
-        setIsPlaying(true);
-      } catch {
-        setIsPlaying(false);
-      }
+      await resumeFromMediaSession();
     } else {
       audio.pause();
       setIsPlaying(false);
     }
-  }, [currentTrack, ensureAudioGraph, playTrack, syncedIds, tracks]);
+  }, [currentTrack, playTrack, resumeFromMediaSession, syncedIds, tracks]);
 
   const getPlayablePool = useCallback(() => {
     const baseList =
@@ -1051,17 +1144,110 @@ export function PlayerProvider({ children }) {
     setMeta('sfxEnabled', val);
   }, []);
 
+  // Register Bluetooth / Lock-Screen MediaSession handlers ONCE with stable refs so headset Play/Pause NEVER drops!
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return;
+    const handlers = [
+      ['play', () => resumeFromMediaSessionRef.current?.()],
+      [
+        'pause',
+        () => {
+          const a = audioRef.current;
+          if (a) {
+            currentTimeRef.current = a.currentTime || currentTimeRef.current;
+            setMeta('lastTrackTime', currentTimeRef.current);
+            a.pause();
+          }
+        },
+      ],
+      [
+        'stop',
+        () => {
+          const a = audioRef.current;
+          if (a) a.pause();
+        },
+      ],
+      ['nexttrack', () => nextTrackRef.current?.()],
+      ['previoustrack', () => prevTrackRef.current?.()],
+      [
+        'seekto',
+        (details) => {
+          const a = audioRef.current;
+          if (a && details.seekTime != null) {
+            a.currentTime = details.seekTime;
+            currentTimeRef.current = details.seekTime;
+            setCurrentTime(details.seekTime);
+            syncMediaSessionPosition(a);
+          }
+        },
+      ],
+      [
+        'seekbackward',
+        (details) => {
+          const a = audioRef.current;
+          if (a) {
+            const nextPos = Math.max(0, (a.currentTime || 0) - (details.seekOffset || 10));
+            a.currentTime = nextPos;
+            currentTimeRef.current = nextPos;
+            setCurrentTime(nextPos);
+            syncMediaSessionPosition(a);
+          }
+        },
+      ],
+      [
+        'seekforward',
+        (details) => {
+          const a = audioRef.current;
+          if (a && isFinite(a.duration)) {
+            const nextPos = Math.min(a.duration, (a.currentTime || 0) + (details.seekOffset || 10));
+            a.currentTime = nextPos;
+            currentTimeRef.current = nextPos;
+            setCurrentTime(nextPos);
+            syncMediaSessionPosition(a);
+          }
+        },
+      ],
+    ];
+    for (const [action, fn] of handlers) {
+      try {
+        navigator.mediaSession.setActionHandler(action, fn);
+      } catch {
+        // ignore unsupported action on older browsers
+      }
+    }
+  }, [syncMediaSessionPosition]);
+
+  // Keep MediaSession metadata hydrated even on cold open/reload
+  useEffect(() => {
+    if (currentTrack) updateMediaSessionMetadata(currentTrack);
+  }, [currentTrack, updateMediaSessionMetadata]);
+
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
-    const onTimeUpdate = () => setCurrentTime(audio.currentTime || 0);
-    const onLoadedMeta = () => setDuration(isFinite(audio.duration) ? audio.duration : 0);
+    const onTimeUpdate = () => {
+      const t = audio.currentTime || 0;
+      currentTimeRef.current = t;
+      setCurrentTime(t);
+      const now = Date.now();
+      if (now - lastSavedTimeAtRef.current > 5000) {
+        lastSavedTimeAtRef.current = now;
+        setMeta('lastTrackTime', t);
+      }
+    };
+    const onLoadedMeta = () => {
+      setDuration(isFinite(audio.duration) ? audio.duration : 0);
+      syncMediaSessionPosition(audio);
+    };
+    const onSeeked = () => syncMediaSessionPosition(audio);
     const onEnded = () => {
       if (currentTrackId) recordTelemetry(currentTrackId, 'complete', 1);
       nextTrackRef.current?.({ fromAutoEnd: true });
     };
     const onPause = () => {
       setIsPlaying(false);
+      currentTimeRef.current = audio.currentTime || currentTimeRef.current;
+      setMeta('lastTrackTime', currentTimeRef.current);
       if ('mediaSession' in navigator) {
         try {
           navigator.mediaSession.playbackState = 'paused';
@@ -1069,6 +1255,7 @@ export function PlayerProvider({ children }) {
           // ignore
         }
       }
+      syncMediaSessionPosition(audio);
     };
     const onPlay = () => {
       setIsPlaying(true);
@@ -1083,39 +1270,30 @@ export function PlayerProvider({ children }) {
           // ignore
         }
       }
+      syncMediaSessionPosition(audio);
+    };
+    const onPageHide = () => {
+      if (audio.currentTime > 0) setMeta('lastTrackTime', audio.currentTime);
     };
 
     audio.addEventListener('timeupdate', onTimeUpdate);
     audio.addEventListener('loadedmetadata', onLoadedMeta);
+    audio.addEventListener('seeked', onSeeked);
     audio.addEventListener('ended', onEnded);
     audio.addEventListener('pause', onPause);
     audio.addEventListener('play', onPlay);
-
-    if ('mediaSession' in navigator) {
-      try {
-        navigator.mediaSession.setActionHandler('play', () => audio.play().catch(() => {}));
-        navigator.mediaSession.setActionHandler('pause', () => audio.pause());
-        navigator.mediaSession.setActionHandler('nexttrack', () => nextTrackRef.current?.());
-        navigator.mediaSession.setActionHandler('previoustrack', () => prevTrackRef.current?.());
-        navigator.mediaSession.setActionHandler('seekto', (details) => {
-          if (details.seekTime != null) {
-            audio.currentTime = details.seekTime;
-            setCurrentTime(details.seekTime);
-          }
-        });
-      } catch {
-        // ignore
-      }
-    }
+    window.addEventListener('pagehide', onPageHide);
 
     return () => {
       audio.removeEventListener('timeupdate', onTimeUpdate);
       audio.removeEventListener('loadedmetadata', onLoadedMeta);
+      audio.removeEventListener('seeked', onSeeked);
       audio.removeEventListener('ended', onEnded);
       audio.removeEventListener('pause', onPause);
       audio.removeEventListener('play', onPlay);
+      window.removeEventListener('pagehide', onPageHide);
     };
-  }, [currentTrackId, ensureAudioGraph, recordTelemetry]);
+  }, [currentTrackId, ensureAudioGraph, recordTelemetry, syncMediaSessionPosition]);
 
   const upcomingTracks = React.useMemo(() => {
     const manual = manualNextIds.map((id) => tracks.find((t) => t.id === id)).filter(Boolean);
