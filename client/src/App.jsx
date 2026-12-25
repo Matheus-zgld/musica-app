@@ -111,8 +111,8 @@ function DarkHourApp() {
       if (cur.view !== 'home') {
         const targetView = st.view && st.view !== cur.view ? st.view : 'home';
         const targetFolder = targetView === 'folder' ? st.folder || cur.activeFolder : null;
-        if (st.dhRoot) {
-          // Keep the guard entry intact when returning to home so a subsequent Back while playing stays protected
+        if (targetView === 'home' && !st.dhGuard) {
+          // Ensure a user-activated guard entry sits on top of root when returning to Home
           try {
             window.history.pushState({ dhGuard: true, view: 'home', folder: null }, '');
           } catch {}
@@ -122,7 +122,7 @@ function DarkHourApp() {
       }
 
       // 3. On Home screen: if music is actively playing, protect from accidental exit & guide to Home gesture
-      if (st.dhRoot && cur.isPlaying) {
+      if (cur.isPlaying && !st.dhGuard) {
         const now = Date.now();
         if (now - lastBackExitPromptRef.current > 2400) {
           lastBackExitPromptRef.current = now;
@@ -138,6 +138,17 @@ function DarkHourApp() {
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, [applyViewTransition, showToast]);
+
+  // Arm a user-activated history guard whenever playback becomes active on Home (satisfies Chrome Back intervention)
+  useEffect(() => {
+    if (isPlaying && view === 'home' && !window.history.state?.dhGuard) {
+      try {
+        window.history.pushState({ dhGuard: true, view: 'home', folder: null }, '');
+      } catch {
+        // ignore
+      }
+    }
+  }, [isPlaying, view]);
 
   const handleMenuSelect = (id) => {
     if (id === 'all') {
