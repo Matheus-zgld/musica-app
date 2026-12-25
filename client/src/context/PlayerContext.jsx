@@ -189,7 +189,7 @@ export function PlayerProvider({ children }) {
   // 2) Explicit EQ ("eq" mode): only attaches createMediaElementSource() if the user manually enables non-flat EQ,
   //    using { latencyHint: 'playback' } for a large Bluetooth-safe buffer.
   const ensureAudioGraph = useCallback(
-    ({ forceEq = false } = {}) => {
+    ({ forceEq = false, refreshTap = false } = {}) => {
       const audio = audioRef.current;
       if (!audio) return;
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -242,13 +242,22 @@ export function PlayerProvider({ children }) {
       }
 
       // Native Bluetooth-safe read-only tap for live LED equalizer (NEVER routes speaker output through WebAudio!)
+      // Always refresh the captureStream tap when audio.src changes (Chromium silences the previous stream track on src swap!)
       const hasLiveTap =
+        !refreshTap &&
         analyserModeRef.current === 'tap' &&
         audioCtxRef.current &&
         tapStreamRef.current?.getAudioTracks().some((t) => t.readyState === 'live');
       if (hasLiveTap) return;
 
       if (analyserModeRef.current === 'tap' && audioCtxRef.current) {
+        tapStreamRef.current?.getTracks().forEach((t) => {
+          try {
+            t.stop();
+          } catch {
+            // ignore
+          }
+        });
         audioCtxRef.current.close().catch(() => {});
         audioCtxRef.current = null;
         analyserRef.current = null;
@@ -643,8 +652,8 @@ export function PlayerProvider({ children }) {
       try {
         await audio.play();
         setIsPlaying(true);
-        // Attach Bluetooth-safe read-only captureStream tap AFTER playback starts so audio track is active!
-        ensureAudioGraph();
+        // Fresh read-only captureStream tap on every new audio.src so LEDs always dance on track switches!
+        ensureAudioGraph({ refreshTap: true });
         if (audioCtxRef.current?.state === 'suspended' && !document.hidden) {
           audioCtxRef.current.resume().catch(() => {});
         }
